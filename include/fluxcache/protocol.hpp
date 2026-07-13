@@ -1,5 +1,6 @@
 #pragma once
 #include <cstddef>
+#include <cstdint>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -15,4 +16,3 @@ std::string integer(std::int64_t);
 std::string bulk(std::string_view);
 std::string null_bulk();
 }
-

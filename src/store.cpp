@@ -48,7 +48,8 @@ SetResult GlobalMutexStore::set(std::string key, std::string value, std::optiona
     auto old = data_.find(key); if (old != data_.end()) { bytes_ -= entry_bytes(old->first, old->second.value); data_.erase(old); }
     evict_oldest(data_, bytes_, required, limit_, evictions_); ver = ++version_;
     Entry e(std::move(value), ver, ex, wall); e.last_access.store(++clock_); bytes_ += entry_bytes(key, e.value); data_.emplace(key, std::move(e)); mutations_++; }
-  if (ex && callback_) callback_(std::move(key), ver, *ex); return {true, ver};
+  if (ex && callback_) callback_(std::move(key), ver, *ex);
+  return {true, ver};
 }
 std::size_t GlobalMutexStore::erase(std::span<const std::string> keys) { std::lock_guard lock(mutex_); std::size_t n=0; for(auto& k:keys){auto it=data_.find(k);if(it!=data_.end()){bytes_-=entry_bytes(it->first,it->second.value);data_.erase(it);++n;}} mutations_+=n;return n; }
 ExpireResult GlobalMutexStore::expire(std::string_view key, std::chrono::milliseconds ttl) { auto ex=SteadyClock::now()+ttl; auto wall=SystemClock::now()+ttl; std::uint64_t v; {std::lock_guard lock(mutex_);auto it=data_.find(std::string(key));if(it==data_.end())return{};v=++version_;it->second.version=v;it->second.expiry=ex;it->second.wall_expiry=wall;mutations_++;} if(callback_)callback_(std::string(key),v,ex);return{true,v}; }
